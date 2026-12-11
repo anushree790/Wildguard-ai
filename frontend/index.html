@@ -1,0 +1,457 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>WildGuard AI — Biodiversity & Wildlife Monitoring</title>
+  <link rel="stylesheet" href="/static/css/style.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Sidebar Navigation -->
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M12 2L4 7v6c0 5.25 3.4 9.74 8 11 4.6-1.26 8-5.75 8-11V7l-8-5z"/>
+            <path d="M9 12l2 2 4-4"/>
+          </svg>
+        </div>
+        <div>
+          <div class="brand-name">WildGuard AI</div>
+          <div class="brand-sub">Conservation Command</div>
+        </div>
+      </div>
+
+      <nav class="nav-list" aria-label="Primary Navigation">
+        <button class="nav-btn active" data-tab="overview">
+          <span class="nav-dot"></span>
+          Command Overview
+        </button>
+        <button class="nav-btn" data-tab="species">
+          <span class="nav-dot"></span>
+          Camera Trap AI
+        </button>
+        <button class="nav-btn" data-tab="poaching">
+          <span class="nav-dot"></span>
+          Poaching Sensors
+          <span class="nav-badge" id="nav-alert-badge">0</span>
+        </button>
+        <button class="nav-btn" data-tab="habitat">
+          <span class="nav-dot"></span>
+          Satellite Habitat
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="engine-pill" id="engine-status-pill">
+          <span class="pulse-dot"></span>
+          <span id="engine-status-text">Initializing AI...</span>
+        </div>
+        <p class="sidebar-note">
+          Unified wildlife recognition, edge-sensor anti-poaching fusion, and multi-temporal satellite GIS.
+        </p>
+      </div>
+    </aside>
+
+    <!-- Main Workspace -->
+    <main class="main-content">
+      <header class="topbar">
+        <div>
+          <h1 class="page-title" id="page-title">Conservation Command Overview</h1>
+          <p class="page-subtitle" id="page-subtitle">Real-time biodiversity telemetry, anti-poaching grid, and habitat canopy health</p>
+        </div>
+        <div class="topbar-actions">
+          <button class="btn btn-ghost" id="btn-refresh-all">Refresh Telemetry</button>
+          <button class="btn btn-primary" data-jump="species">+ Analyze Camera Trap</button>
+        </div>
+      </header>
+
+      <!-- TAB 1: OVERVIEW -->
+      <section class="tab-panel active" id="tab-overview">
+        <div class="kpi-grid">
+          <article class="kpi-card">
+            <div class="kpi-label">Species Diversity (Shannon H')</div>
+            <div class="kpi-value" id="kpi-shannon">—</div>
+            <div class="kpi-meta"><span id="kpi-species-count">0</span> unique species across <span id="kpi-sightings-count">0</span> sightings</div>
+          </article>
+          <article class="kpi-card">
+            <div class="kpi-label">Priority IUCN Detections</div>
+            <div class="kpi-value emerald" id="kpi-priority-pct">—</div>
+            <div class="kpi-meta">Endangered &amp; Vulnerable wildlife share</div>
+          </article>
+          <article class="kpi-card">
+            <div class="kpi-label">Active Poaching Alerts</div>
+            <div class="kpi-value danger" id="kpi-active-alerts">—</div>
+            <div class="kpi-meta"><span id="kpi-critical-alerts">0</span> critical · <span id="kpi-online-sensors">0/0</span> nodes active</div>
+          </article>
+          <article class="kpi-card">
+            <div class="kpi-label">Mean Reserve Canopy</div>
+            <div class="kpi-value amber" id="kpi-canopy-pct">—</div>
+            <div class="kpi-meta"><span id="kpi-deforested-ha">0</span> ha loss detected across audits</div>
+          </article>
+        </div>
+
+        <div class="overview-grid">
+          <article class="card map-card">
+            <div class="card-header">
+              <div>
+                <h2>Reserve Geospatial Telemetry Map</h2>
+                <p class="card-sub">Live sensor nodes, camera traps &amp; threat triangulation rings</p>
+              </div>
+              <div class="map-legend">
+                <span class="leg-item"><i class="dot dot-ok"></i>Online Node</span>
+                <span class="leg-item"><i class="dot dot-alert"></i>Active Threat</span>
+                <span class="leg-item"><i class="dot dot-cam"></i>Camera Trap</span>
+              </div>
+            </div>
+            <div class="canvas-wrap map-wrap">
+              <canvas id="reserve-map-canvas"></canvas>
+              <div class="map-tooltip" id="map-tooltip" hidden></div>
+            </div>
+          </article>
+
+          <div class="overview-side">
+            <article class="card">
+              <div class="card-header">
+                <h2>Species Observation Distribution</h2>
+              </div>
+              <div class="canvas-wrap chart-wrap">
+                <canvas id="species-chart-canvas"></canvas>
+              </div>
+            </article>
+
+            <article class="card">
+              <div class="card-header">
+                <h2>Active Threat &amp; Sighting Feed</h2>
+              </div>
+              <div class="feed-list" id="overview-feed"></div>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 2: CAMERA TRAP AI -->
+      <section class="tab-panel" id="tab-species">
+        <div class="split-layout">
+          <article class="card">
+            <div class="card-header">
+              <div>
+                <h2>AI Camera Trap Classifier</h2>
+                <p class="card-sub">Upload daylight or infrared night-vision wildlife trap frames</p>
+              </div>
+            </div>
+
+            <form id="species-upload-form" class="stack-form">
+              <label class="dropzone" id="species-dropzone" for="species-file-input">
+                <input type="file" id="species-file-input" accept="image/*" hidden />
+                <div class="dropzone-inner">
+                  <div class="dz-icon">📷</div>
+                  <div class="dz-title" id="species-file-label">Drop camera trap image here or click to browse</div>
+                  <div class="dz-hint">Supports JPG, PNG, WebP · Auto-applies CLAHE for IR night-vision</div>
+                </div>
+              </label>
+
+              <div class="form-row-2">
+                <label class="field">
+                  <span>Camera Unit ID</span>
+                  <input type="text" id="species-camera-id" value="CAM-N01" required />
+                </label>
+                <label class="field">
+                  <span>Reserve Sector</span>
+                  <select id="species-sector">
+                    <option>North Riparian Corridor</option>
+                    <option>East Canopy Highlands</option>
+                    <option>South Buffer Perimeter</option>
+                    <option>West Grassland Basin</option>
+                    <option>Core Sanctuary</option>
+                  </select>
+                </label>
+              </div>
+
+              <button type="submit" class="btn btn-primary full-width" id="btn-analyze-species">
+                Run AI Species Recognition
+              </button>
+            </form>
+
+            <div class="sample-bar">
+              <span class="sample-label">Quick Sample Camera Traps:</span>
+              <div class="sample-chips" id="camera-sample-chips"></div>
+            </div>
+          </article>
+
+          <article class="card" id="species-result-card">
+            <div class="card-header">
+              <div>
+                <h2>Detection &amp; Classification Result</h2>
+                <p class="card-sub" id="species-engine-used">Select or upload an image to inspect bounding boxes</p>
+              </div>
+              <span class="pill" id="species-iucn-pill">Ready</span>
+            </div>
+
+            <div class="annotated-stage">
+              <img id="species-result-img" alt="Annotated wildlife detection" />
+            </div>
+
+            <div class="result-details" id="species-result-details">
+              <div class="res-head">
+                <div>
+                  <h3 id="res-species-common">—</h3>
+                  <div class="sci-name" id="res-species-sci">—</div>
+                </div>
+                <div class="conf-box">
+                  <span class="conf-label">Confidence</span>
+                  <strong id="res-species-conf">—</strong>
+                </div>
+              </div>
+
+              <div class="meta-pills" id="res-species-meta"></div>
+              <p class="ecological-note" id="res-species-note"></p>
+
+              <div class="top3-wrap" id="res-top3-wrap"></div>
+            </div>
+          </article>
+        </div>
+
+        <article class="card">
+          <div class="card-header">
+            <div>
+              <h2>Wildlife Sightings Archive</h2>
+              <p class="card-sub">Persisted camera-trap detections across reserve corridors</p>
+            </div>
+            <input type="search" id="sightings-search" class="search-input" placeholder="Filter by species or sector..." />
+          </div>
+          <div class="sightings-grid" id="sightings-archive-grid"></div>
+        </article>
+      </section>
+
+      <!-- TAB 3: POACHING SENSOR GRID -->
+      <section class="tab-panel" id="tab-poaching">
+        <div class="split-layout">
+          <article class="card">
+            <div class="card-header">
+              <div>
+                <h2>AI Sensor Fusion Simulator &amp; Diagnostics</h2>
+                <p class="card-sub">Test acoustic, seismic &amp; thermal signatures against the anti-poaching classifier</p>
+              </div>
+            </div>
+
+            <div class="sample-bar">
+              <span class="sample-label">Load Threat Scenario:</span>
+              <div class="sample-chips" id="sensor-preset-chips"></div>
+            </div>
+
+            <form id="poaching-eval-form" class="stack-form">
+              <div class="form-row-2">
+                <label class="field">
+                  <span>Target Field Node</span>
+                  <select id="poach-node-select"></select>
+                </label>
+                <label class="field checkbox-field">
+                  <span>Curfew / Night Window</span>
+                  <label class="toggle-row">
+                    <input type="checkbox" id="poach-is-night" checked />
+                    <span>Nighttime Risk Multiplier (1.18x)</span>
+                  </label>
+                </label>
+              </div>
+
+              <div class="slider-grid">
+                <label class="field">
+                  <span>Acoustic Peak: <strong id="val-db">116.4 dB</strong></span>
+                  <input type="range" id="poach-db" min="35" max="130" step="0.5" value="116.4" />
+                </label>
+                <label class="field">
+                  <span>Dominant Freq: <strong id="val-freq">1840 Hz</strong></span>
+                  <input type="range" id="poach-freq" min="30" max="4500" step="10" value="1840" />
+                </label>
+                <label class="field">
+                  <span>Seismic Vibration: <strong id="val-seismic">0.42 mm/s</strong></span>
+                  <input type="range" id="poach-seismic" min="0.05" max="2.0" step="0.05" value="0.42" />
+                </label>
+                <label class="field">
+                  <span>Human Presence Prob: <strong id="val-human">94%</strong></span>
+                  <input type="range" id="poach-human" min="0" max="1" step="0.02" value="0.94" />
+                </label>
+              </div>
+
+              <div class="form-row-2">
+                <label class="field">
+                  <span>Thermal Targets</span>
+                  <input type="number" id="poach-thermal" min="0" max="20" value="2" />
+                </label>
+                <label class="field">
+                  <span>Impulse Kurtosis</span>
+                  <input type="number" id="poach-kurtosis" min="1" max="25" step="0.5" value="14.2" />
+                </label>
+              </div>
+
+              <button type="submit" class="btn btn-danger full-width" id="btn-eval-poaching">
+                Evaluate Telemetry &amp; Trigger AI Alert
+              </button>
+            </form>
+          </article>
+
+          <article class="card">
+            <div class="card-header">
+              <div>
+                <h2>Live Acoustic Waveform &amp; Spectral Signature</h2>
+                <p class="card-sub" id="poach-eval-summary">Run or select an alert to inspect multi-modal sensor fusion</p>
+              </div>
+              <span class="pill" id="poach-severity-pill">STANDBY</span>
+            </div>
+
+            <div class="signal-metrics" id="poach-signal-metrics"></div>
+
+            <div class="canvas-wrap signal-wrap">
+              <canvas id="waveform-canvas"></canvas>
+            </div>
+            <div class="canvas-wrap spectrum-wrap">
+              <canvas id="spectrum-canvas"></canvas>
+            </div>
+          </article>
+        </div>
+
+        <article class="card">
+          <div class="card-header">
+            <div>
+              <h2>Ranger Dispatch &amp; Intrusion Alert Queue</h2>
+              <p class="card-sub">Verify AI rationale and dispatch rapid-response patrol teams</p>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Severity</th>
+                  <th>Node &amp; Sector</th>
+                  <th>AI Classification</th>
+                  <th>Telemetry</th>
+                  <th>Risk</th>
+                  <th>Status / Unit</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="alerts-table-body"></tbody>
+            </table>
+          </div>
+        </article>
+      </section>
+
+      <!-- TAB 4: SATELLITE HABITAT CHANGE -->
+      <section class="tab-panel" id="tab-habitat">
+        <div class="split-layout habitat-top">
+          <article class="card">
+            <div class="card-header">
+              <div>
+                <h2>Multi-Temporal Satellite Analyzer</h2>
+                <p class="card-sub">Compare T1 (Before) and T2 (After) imagery using VARI/ExG canopy indices</p>
+              </div>
+            </div>
+
+            <form id="habitat-upload-form" class="stack-form">
+              <div class="form-row-2">
+                <label class="mini-dropzone" for="hab-t1-input">
+                  <input type="file" id="hab-t1-input" accept="image/*" hidden />
+                  <span>🛰️ T1 Before Image</span>
+                  <strong id="hab-t1-name">Choose T1 file</strong>
+                </label>
+                <label class="mini-dropzone" for="hab-t2-input">
+                  <input type="file" id="hab-t2-input" accept="image/*" hidden />
+                  <span>🛰️ T2 After Image</span>
+                  <strong id="hab-t2-name">Choose T2 file</strong>
+                </label>
+              </div>
+
+              <div class="form-row-2">
+                <label class="field">
+                  <span>Region Name</span>
+                  <input type="text" id="hab-region" value="Core Corridor Parcel" required />
+                </label>
+                <label class="field">
+                  <span>Sector</span>
+                  <select id="hab-sector">
+                    <option>North Riparian Corridor</option>
+                    <option>East Canopy Highlands</option>
+                    <option>South Buffer Perimeter</option>
+                    <option>West Grassland Basin</option>
+                  </select>
+                </label>
+              </div>
+
+              <div class="form-row-3">
+                <label class="field">
+                  <span>T1 Period</span>
+                  <input type="text" id="hab-t1-label" value="2024-Q1" />
+                </label>
+                <label class="field">
+                  <span>T2 Period</span>
+                  <input type="text" id="hab-t2-label" value="2026-Q4" />
+                </label>
+                <label class="field">
+                  <span>Area (ha)</span>
+                  <input type="number" id="hab-area" value="1200" min="10" step="10" />
+                </label>
+              </div>
+
+              <button type="submit" class="btn btn-primary full-width">
+                Run Satellite Change Detection
+              </button>
+            </form>
+
+            <div class="sample-bar">
+              <span class="sample-label">Load Sample Satellite Tile Pairs:</span>
+              <div class="sample-chips" id="habitat-sample-chips"></div>
+            </div>
+          </article>
+
+          <article class="card">
+            <div class="card-header">
+              <div>
+                <h2 id="hab-active-title">Habitat Change Diagnostic View</h2>
+                <p class="card-sub" id="hab-active-sub">Drag the swipe divider or switch spectral layers</p>
+              </div>
+              <span class="pill" id="hab-risk-pill">—</span>
+            </div>
+
+            <div class="view-switcher">
+              <button class="chip-btn active" data-hab-view="swipe">T1 / T2 Swipe Compare</button>
+              <button class="chip-btn" data-hab-view="change">AI Change Mask</button>
+              <button class="chip-btn" data-hab-view="heatmap">Vegetation Health (VARI)</button>
+            </div>
+
+            <div class="habitat-stage">
+              <div class="swipe-container" id="hab-swipe-container">
+                <img id="hab-img-t2" alt="After satellite T2" />
+                <img id="hab-img-t1" class="swipe-top-img" alt="Before satellite T1" />
+                <div class="swipe-divider" id="hab-swipe-divider"></div>
+                <div class="swipe-handle" id="hab-swipe-handle"></div>
+                <span class="swipe-tag left" id="hab-tag-t1">T1</span>
+                <span class="swipe-tag right" id="hab-tag-t2">T2</span>
+              </div>
+              <img id="hab-img-single" class="single-hab-img" hidden alt="Satellite analysis layer" />
+            </div>
+
+            <div class="hab-metrics-grid" id="hab-metrics-grid"></div>
+            <p class="ecological-note" id="hab-ai-summary"></p>
+          </article>
+        </div>
+
+        <article class="card">
+          <div class="card-header">
+            <div>
+              <h2>Saved Habitat Change Audits</h2>
+              <p class="card-sub">Click any audit to load its spectral overlays and fragmentation telemetry</p>
+            </div>
+          </div>
+          <div class="habitat-history-grid" id="habitat-history-grid"></div>
+        </article>
+      </section>
+    </main>
+  </div>
+
+  <div class="toast-container" id="toast-container"></div>
+
+  <script type="module" src="/static/js/app.js"></script>
+</body>
+</html>
